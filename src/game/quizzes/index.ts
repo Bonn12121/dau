@@ -3,10 +3,13 @@ import { englishQuiz } from "@/game/quizzes/english";
 import { gdcdQuiz, gdcdFullBankQuiz } from "@/game/quizzes/gdcd";
 import { SAMPLE_QUIZZES } from "@/game/quizzes/samples";
 import { diaQuiz, suDiaEssayQuiz, suQuiz } from "@/game/quizzes/su-dia";
+import { tinHoc9Quiz } from "@/game/quizzes/tin-hoc";
 
 export { englishQuiz } from "@/game/quizzes/english";
+export { tinHoc9Quiz } from "@/game/quizzes/tin-hoc";
 
 export const BUILTINS: Quiz[] = [
+  tinHoc9Quiz,
   englishQuiz,
   suQuiz,
   diaQuiz,

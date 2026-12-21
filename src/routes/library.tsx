@@ -11,6 +11,15 @@ import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/library")({ component: Library });
 
+const ACCENTS = [
+  "border-t-[#0ea5e9]",
+  "border-t-[#e21b3c]",
+  "border-t-[#1368ce]",
+  "border-t-[#218838]",
+  "border-t-[#d89e00]",
+  "border-t-[#7c3aed]",
+];
+
 function Library() {
   const custom = useGame((s) => s.custom);
   const records = useGame((s) => s.records);
@@ -23,24 +32,33 @@ function Library() {
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
   const quizzes = allQuizzes(custom);
-  const cats = useMemo(() => ["Tất cả", ...Array.from(new Set(quizzes.map((quiz) => quiz.category)))], [quizzes]);
+  const cats = useMemo(
+    () => ["Tất cả", ...Array.from(new Set(quizzes.map((quiz) => quiz.category)))],
+    [quizzes],
+  );
   const shown = quizzes.filter((quiz) => {
     if (cat !== "Tất cả" && quiz.category !== cat) return false;
     if (!q.trim()) return true;
-    return quiz.title.toLowerCase().includes(q.trim().toLowerCase());
+    const term = q.trim().toLowerCase();
+    return (
+      quiz.title.toLowerCase().includes(term) ||
+      quiz.category.toLowerCase().includes(term) ||
+      quiz.description.toLowerCase().includes(term)
+    );
   });
-
-  const ACCENTS = ["border-t-[#e21b3c]", "border-t-[#1368ce]", "border-t-[#26890c]", "border-t-[#d89e00]"];
 
   return (
     <Shell wide>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-muted">Tủ đề</p>
-          <h1 className="font-serif text-4xl font-extrabold text-white">Chọn đề luyện tập</h1>
+          <p className="text-xs font-bold uppercase tracking-widest text-gold">Tủ đề ôn tập</p>
+          <h1 className="mt-1 font-serif text-3xl font-extrabold text-white sm:text-4xl">
+            Tất cả bộ đề
+          </h1>
         </div>
-        <div className="flex gap-2">
-          <label className="grid min-h-10 cursor-pointer place-items-center rounded-control bg-stage-soft px-3.5 text-xs font-bold text-white hover:bg-line">
+        <div className="flex items-center gap-2">
+          <label className="grid min-h-9 cursor-pointer place-items-center rounded-xl border border-white/10 bg-white/[0.05] px-3.5 text-xs font-bold text-white transition hover:bg-white/[0.12]">
             Nhập JSON
             <input
               type="file"
@@ -66,130 +84,177 @@ function Library() {
           <Link
             to="/studio"
             search={{ id: "" }}
-            className="grid min-h-10 place-items-center rounded-control bg-paper px-3.5 text-xs font-bold text-ink"
+            className="grid min-h-9 place-items-center rounded-xl bg-paper px-3.5 text-xs font-extrabold text-ink transition hover:opacity-90"
           >
-            Soạn mới
+            + Soạn đề mới
           </Link>
         </div>
       </div>
 
-      {error && <p className="mt-3 text-sm text-stamp">{error}</p>}
+      {error && (
+        <p className="mt-3 rounded-xl border border-stamp/30 bg-stamp/10 px-3.5 py-2 text-xs font-semibold text-stamp">
+          {error}
+        </p>
+      )}
 
-      {/* Mode & Limit Controls */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-stage-2 p-3">
-        <div className="flex flex-wrap gap-1.5">
-          {MODES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setMode(item.id)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-bold transition",
-                mode === item.id ? "bg-paper text-ink" : "text-muted hover:text-white",
-              )}
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="font-semibold text-muted mr-1">Số câu:</span>
-          {[null, 5, 10, 15, 20, 30].map((count) => (
-            <button
-              key={count ?? "all"}
-              type="button"
-              onClick={() => setCustomCount(count)}
-              className={cn(
-                "rounded-lg px-2.5 py-1 font-bold transition",
-                customCount === count ? "bg-gold text-gold-ink" : "bg-stage-soft text-muted hover:text-white",
-              )}
-            >
-              {count === null ? "Tất cả" : count}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Category & Search */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2 overflow-x-auto">
-          {cats.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setCat(item)}
-              className={cn(
-                "shrink-0 rounded-lg px-3 py-1 text-xs font-bold",
-                cat === item ? "bg-stage-soft text-gold" : "text-muted hover:text-white",
-              )}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-        <input
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder="Tìm tên đề..."
-          className="w-full rounded-control bg-stage-2 px-3.5 py-2 text-sm text-white outline-none ring-1 ring-line focus:ring-gold sm:w-64"
-        />
-      </div>
-
-      {/* Clean Grid */}
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((quiz, idx) => (
-          <article
-            key={quiz.id}
-            style={{ animationDelay: `${idx * 50}ms` }} className={cn("sheet hover-lift fade-up flex flex-col justify-between border-t-6 p-5", ACCENTS[idx % ACCENTS.length])}
-          >
-            <div>
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-ink-soft">
-                <span className="text-stamp">{quiz.category}</span>
-                <span>{DIFFICULTY_LABEL[quiz.difficulty]}</span>
-              </div>
-              <h2 className="mt-1.5 font-serif text-xl font-extrabold text-ink">{quiz.title}</h2>
-              <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-soft">{quiz.description}</p>
-            </div>
-
-            <div className="mt-4 border-t border-ink/10 pt-3">
-              <div className="mb-3 flex items-center justify-between text-xs font-semibold text-ink-soft">
-                <span>{quiz.questions.length} câu</span>
-                <span>Kỷ lục: {formatScore(bestScore(records, quiz.id, mode))}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => launch(quiz.id, mode, customCount ?? undefined)}
-                  className="tile-btn kahoot-3 min-h-10 flex-1 rounded-lg px-3 text-xs font-extrabold text-white"
-                >
-                  Chơi {customCount && customCount < quiz.questions.length ? `(${customCount} câu)` : ""}
-                </button>
-                {!quiz.builtin && (
-                  <>
-                    <Link
-                      to="/studio"
-                      search={{ id: quiz.id }}
-                      className="grid min-h-10 place-items-center rounded-lg bg-paper-2 px-3 text-xs font-bold text-ink"
-                    >
-                      Sửa
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => deleteQuiz(quiz.id)}
-                      className="grid min-h-10 place-items-center rounded-lg bg-paper-2 px-3 text-xs font-bold text-stamp"
-                    >
-                      Xóa
-                    </button>
-                  </>
+      {/* Unified Compact Toolbar */}
+      <div className="panel mt-5 space-y-3 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-white/[0.04] p-1">
+            {MODES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setMode(item.id)}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-xs font-bold transition",
+                  mode === item.id ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-white",
                 )}
-              </div>
-            </div>
-          </article>
-        ))}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+
+          <input
+            value={q}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="Tìm theo tên môn hoặc chủ đề..."
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white outline-none transition placeholder:text-muted focus:border-gold sm:w-64"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+          <div className="flex flex-wrap gap-1.5">
+            {cats.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setCat(item)}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 text-xs font-bold transition",
+                  cat === item
+                    ? "bg-gold/15 text-gold ring-1 ring-gold/40"
+                    : "text-muted hover:bg-white/[0.05] hover:text-white",
+                )}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 text-xs">
+            <span className="mr-1 font-semibold text-muted">Số câu:</span>
+            {[null, 5, 10, 15, 20, 30].map((count) => (
+              <button
+                key={count ?? "all"}
+                type="button"
+                onClick={() => setCustomCount(count)}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 font-bold transition",
+                  customCount === count
+                    ? "bg-gold text-gold-ink"
+                    : "bg-white/[0.05] text-muted hover:text-white",
+                )}
+              >
+                {count === null ? "Tất cả" : count}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {shown.length === 0 && <p className="mt-6 text-sm text-muted">Không có đề khớp.</p>}
+      {/* Quiz Grid */}
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((quiz, idx) => {
+          const isNew = quiz.id === "tin-hoc-9-ck1";
+          return (
+            <article
+              key={quiz.id}
+              style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}
+              className={cn(
+                "sheet hover-lift fade-up flex flex-col justify-between border-t-4 p-5",
+                ACCENTS[idx % ACCENTS.length],
+              )}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider">
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full bg-paper-2 px-2 py-0.5 text-ink">
+                      {quiz.category}
+                    </span>
+                    {isNew && (
+                      <span className="rounded-full bg-stamp px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        Mới
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-ink-soft">{DIFFICULTY_LABEL[quiz.difficulty]}</span>
+                </div>
+                <h2 className="mt-2.5 font-serif text-lg font-extrabold leading-snug text-ink">
+                  {quiz.title}
+                </h2>
+                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-soft">
+                  {quiz.description}
+                </p>
+              </div>
+
+              <div className="mt-4 border-t border-ink/10 pt-3">
+                <div className="mb-3 flex items-center justify-between text-xs font-semibold text-ink-soft">
+                  <span className="tabular font-bold text-ink">{quiz.questions.length} câu</span>
+                  <span className="tabular">
+                    Kỷ lục: {formatScore(bestScore(records, quiz.id, mode))}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => launch(quiz.id, mode, customCount ?? undefined)}
+                    className="tile-btn kahoot-3 min-h-9 flex-1 rounded-xl px-3 text-xs font-extrabold text-white"
+                  >
+                    Chơi ngay{" "}
+                    {customCount && customCount < quiz.questions.length ? `(${customCount} câu)` : ""}
+                  </button>
+                  {!quiz.builtin && (
+                    <>
+                      <Link
+                        to="/studio"
+                        search={{ id: quiz.id }}
+                        className="grid min-h-9 place-items-center rounded-xl bg-paper-2 px-3 text-xs font-bold text-ink hover:bg-ink/10"
+                      >
+                        Sửa
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => deleteQuiz(quiz.id)}
+                        className="grid min-h-9 place-items-center rounded-xl bg-paper-2 px-3 text-xs font-bold text-stamp hover:bg-stamp/10"
+                      >
+                        Xóa
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {shown.length === 0 && (
+        <div className="panel mt-6 p-8 text-center">
+          <p className="text-sm font-semibold text-white">Không tìm thấy bộ đề phù hợp.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setCat("Tất cả");
+              setQ("");
+            }}
+            className="mt-3 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-gold hover:bg-white/15"
+          >
+            Đặt lại bộ lọc
+          </button>
+        </div>
+      )}
     </Shell>
   );
 }

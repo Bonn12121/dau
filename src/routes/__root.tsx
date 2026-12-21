@@ -11,7 +11,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "DẤU — Quiz một mình" },
       { name: "description", content: "Quiz một người chơi. Làm đề, giữ chuỗi, ghi điểm. Không tài khoản." },
-      { name: "theme-color", content: "#141210" },
+      { name: "theme-color", content: "#0e0d15" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },

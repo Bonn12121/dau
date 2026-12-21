@@ -256,12 +256,12 @@ function PlayScreen() {
       )}
 
       {/* Clean Compact Top HUD */}
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="panel mb-3 flex items-center justify-between gap-2 px-3 py-2">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setStopAsk(true)}
-            className="rounded-lg bg-stage-2 px-3 py-1.5 text-xs font-semibold text-muted hover:text-white"
+            className="rounded-lg bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-muted transition hover:bg-white/[0.12] hover:text-white"
           >
             Dừng
           </button>
@@ -272,7 +272,7 @@ function PlayScreen() {
           <RankPill rank={rank} />
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {session.mode === "survival" && (
             <div className="flex items-center gap-1" aria-label={`Còn ${session.lives} mạng`}>
               {Array.from({ length: 3 }, (_, index) => (
@@ -286,13 +286,13 @@ function PlayScreen() {
           )}
 
           {session.streak > 1 && (
-            <div className="flex items-center gap-1 rounded-lg bg-gold/15 px-2.5 py-1 text-xs font-bold tabular text-gold">
+            <div className="flex items-center gap-1 rounded-lg bg-gold/15 px-2.5 py-1 text-xs font-extrabold tabular text-gold">
               <DauIcon name="streak" className="size-3.5" />
               <span>{session.streak}x</span>
             </div>
           )}
 
-          <div className="rounded-lg bg-stage-2 px-3 py-1 text-sm font-extrabold tabular text-gold">
+          <div className="rounded-lg bg-white/[0.06] px-3 py-1 text-sm font-extrabold tabular text-gold">
             <span key={session.score} className="score-bump">{formatScore(session.score)}</span>
           </div>
         </div>
@@ -409,7 +409,7 @@ function PlayScreen() {
 
       {/* Minimal Bottom Power-ups Bar */}
       {session.phase === "ask" && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="panel mt-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {question.type === "mc" && (
               <button

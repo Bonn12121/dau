@@ -52,7 +52,6 @@ export function NamePromptModal({
       setCurrentUsername(trimmed);
       onConfirm(trimmed);
     } catch {
-      // Fallback allow
       setCurrentUsername(trimmed);
       onConfirm(trimmed);
     } finally {
@@ -61,20 +60,28 @@ export function NamePromptModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="sheet relative w-full max-w-md p-6 shadow-2xl rounded-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-2xl">👤</span>
-          <h2 className="font-serif text-2xl font-black text-white">Nhập tên người chơi</h2>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={onCancel}
+    >
+      <div
+        className="sheet rise relative w-full max-w-sm p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold/20 text-lg">
+            👤
+          </span>
+          <div>
+            <h2 className="font-serif text-xl font-extrabold text-ink">Tên người chơi</h2>
+            <p className="text-xs text-ink-soft">Ghi danh trên bảng xếp hạng trực tiếp</p>
+          </div>
         </div>
-        <p className="text-xs text-muted leading-relaxed">
-          Không cần tài khoản! Chỉ cần một biệt danh độc nhất để ghi tên lên Bảng Xếp Hạng trực tiếp. Nếu tên đã có người đặt, hệ thống sẽ yêu cầu đổi tên khác.
-        </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-              Tên / Biệt danh của bạn
+            <label className="mb-1.5 block text-xs font-bold text-ink-soft">
+              Biệt danh (không cần tài khoản)
             </label>
             <input
               type="text"
@@ -87,27 +94,27 @@ export function NamePromptModal({
               }}
               placeholder="VD: Minh Anh, ProPlayer..."
               className={cn(
-                "w-full rounded-xl bg-stage-2 px-4 py-3 text-base font-bold text-white outline-none border transition",
-                error ? "border-stamp focus:border-stamp" : "border-white/10 focus:border-gold"
+                "w-full rounded-xl bg-paper-2 px-3.5 py-2.5 text-sm font-bold text-ink outline-none ring-2 transition placeholder:font-normal placeholder:text-ink-soft/60",
+                error ? "ring-stamp" : "ring-transparent focus:ring-ink",
               )}
             />
             {error && <p className="mt-1.5 text-xs font-semibold text-stamp">{error}</p>}
           </div>
 
-          <div className="flex gap-2.5 pt-2">
+          <div className="flex gap-2 pt-1">
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 rounded-xl bg-stage-2 py-3 text-sm font-bold text-muted hover:text-white transition"
+              className="flex-1 rounded-xl bg-paper-2 py-2.5 text-sm font-bold text-ink-soft transition hover:bg-ink/10 hover:text-ink"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={loading || !name.trim()}
-              className="flex-1 rounded-xl bg-gold py-3 text-sm font-black text-ink hover:opacity-95 transition disabled:opacity-50"
+              className="tile-btn kahoot-3 flex-1 rounded-xl py-2.5 text-sm font-extrabold text-white disabled:opacity-50"
             >
-              {loading ? "Đang kiểm tra..." : "Vào ván đấu →"}
+              {loading ? "Đang kiểm tra..." : "Vào ván →"}
             </button>
           </div>
         </form>

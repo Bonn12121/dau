@@ -1,26 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-stage: #13111c;
-  --color-stage-2: #1c1929;
-  --color-stage-soft: #262238;
+  --color-stage: #0e0d15;
+  --color-stage-2: #161422;
+  --color-stage-soft: #211e33;
   --color-paper: #ffffff;
   --color-paper-2: #f4f3f8;
-  --color-ink: #161421;
+  --color-ink: #141221;
   --color-ink-soft: #5c5775;
-  --color-muted: #9b95b8;
+  --color-muted: #9892b5;
   --color-stamp: #e21b3c;
   --color-stamp-ink: #ffffff;
-  --color-gold: #ffa602;
-  --color-gold-ink: #1f1400;
-  --color-line: #2e2a42;
-  --color-mint: #26890c;
+  --color-gold: #ffb020;
+  --color-gold-ink: #1d1300;
+  --color-line: #2a2640;
+  --color-mint: #1f9d55;
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
-  --radius-sheet: 1.25rem;
-  --radius-control: 0.85rem;
-  --shadow-sheet: 0 12px 32px rgb(0 0 0 / 0.28);
-  --shadow-lift: 0 6px 16px rgb(0 0 0 / 0.2);
+  --radius-sheet: 1.35rem;
+  --radius-control: 0.8rem;
+  --shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.34), 0 1px 0 rgb(255 255 255 / 0.08);
+  --shadow-lift: 0 10px 26px rgb(0 0 0 / 0.28);
 }
 
 @layer base {
@@ -33,6 +33,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background: var(--color-stage);
+    color-scheme: dark;
   }
 
   body {
@@ -50,7 +51,7 @@
     text-wrap: balance;
     font-family: var(--font-serif);
     font-weight: 700;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   p {
@@ -98,10 +99,10 @@
 
 @keyframes dau-pop {
   0% {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
   50% {
-    transform: scale(1.015);
+    transform: scale(1.012);
   }
   100% {
     transform: scale(1);
@@ -109,7 +110,8 @@
 }
 
 @keyframes dau-shake {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(0);
   }
   20% {
@@ -145,12 +147,20 @@
   box-shadow: var(--shadow-sheet);
 }
 
+.panel {
+  background: rgb(22 20 34 / 0.85);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 1.15rem;
+  backdrop-filter: blur(12px);
+}
+
 /* Crisp Kahoot / Quizizz Tiles */
 .tile-btn {
-  transition: transform 75ms ease, filter 100ms ease;
+  transition: transform 100ms ease, filter 120ms ease, box-shadow 120ms ease;
 }
 .tile-btn:hover:not(:disabled) {
   filter: brightness(1.06);
+  transform: translateY(-2px);
 }
 .tile-btn:active:not(:disabled) {
   transform: translateY(2px);
@@ -159,34 +169,34 @@
 .kahoot-0 {
   background-color: #e21b3c;
   color: #ffffff;
-  box-shadow: 0 4px 0 #a31028;
+  box-shadow: 0 4px 0 #9f1027;
 }
 .kahoot-1 {
   background-color: #1368ce;
   color: #ffffff;
-  box-shadow: 0 4px 0 #0c478f;
+  box-shadow: 0 4px 0 #0c458c;
 }
 .kahoot-2 {
   background-color: #d89e00;
   color: #ffffff;
-  box-shadow: 0 4px 0 #9c7200;
+  box-shadow: 0 4px 0 #976e00;
 }
 .kahoot-3 {
-  background-color: #26890c;
+  background-color: #218838;
   color: #ffffff;
-  box-shadow: 0 4px 0 #185907;
+  box-shadow: 0 4px 0 #155c24;
 }
 
 .kahoot-good {
-  background-color: #26890c !important;
+  background-color: #218838 !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 0 #185907 !important;
+  box-shadow: 0 4px 0 #155c24 !important;
 }
 
 .kahoot-bad {
   background-color: #e21b3c !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 0 #a31028 !important;
+  box-shadow: 0 4px 0 #9f1027 !important;
 }
 
 .kahoot-dim {
@@ -199,62 +209,162 @@
 
 /* ---------- Motion system (subtle) ---------- */
 @keyframes tile-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes card-in {
-  from { opacity: 0; transform: translateX(24px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes score-bump {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.18); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @keyframes count-in {
-  0% { opacity: 0; transform: scale(1.6); }
-  30% { opacity: 1; transform: scale(1); }
-  85% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.85); }
+  0% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
 }
 @keyframes drift {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(30px, -20px); }
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(26px, -18px);
+  }
 }
 @keyframes ring-ping {
-  0% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.7); }
-  100% { box-shadow: 0 0 0 12px rgb(255 255 255 / 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgb(255 255 255 / 0);
+  }
 }
 
-.tile-in { animation: tile-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.card-in { animation: card-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.fade-up { animation: fade-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.score-bump { animation: score-bump 360ms ease-out; display: inline-block; }
-.count-in { animation: count-in 550ms ease-out both; }
-.ping { animation: ring-ping 600ms ease-out; }
+.tile-in {
+  animation: tile-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.card-in {
+  animation: card-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.fade-up {
+  animation: fade-up 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.score-bump {
+  animation: score-bump 340ms ease-out;
+  display: inline-block;
+}
+.count-in {
+  animation: count-in 520ms ease-out both;
+}
+.ping {
+  animation: ring-ping 560ms ease-out;
+}
 
-.hover-lift { transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
-.hover-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 0 0 / 0.25); }
+.hover-lift {
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
 
-/* Soft ambient background blobs */
-.ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* Soft ambient background with subtle architectural dot texture */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
 .ambient::before,
 .ambient::after {
   content: "";
   position: absolute;
-  width: 480px;
-  height: 480px;
+  width: 520px;
+  height: 520px;
   border-radius: 9999px;
-  filter: blur(110px);
-  opacity: 0.22;
-  animation: drift 18s ease-in-out infinite;
+  filter: blur(125px);
+  opacity: 0.17;
+  animation: drift 20s ease-in-out infinite;
 }
-.ambient::before { background: #7c3aed; top: -140px; left: -120px; }
-.ambient::after { background: #1368ce; bottom: -160px; right: -120px; animation-delay: -9s; }
+.ambient::before {
+  background: #6d28d9;
+  top: -180px;
+  left: -140px;
+}
+.ambient::after {
+  background: #0ea5e9;
+  bottom: -180px;
+  right: -140px;
+  animation-delay: -10s;
+}
 
-.kahoot-0, .kahoot-1, .kahoot-2, .kahoot-3 { transition: transform 120ms ease, filter 120ms ease, opacity 200ms ease, box-shadow 120ms ease; }
-.tile-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.kahoot-0,
+.kahoot-1,
+.kahoot-2,
+.kahoot-3 {
+  transition: transform 120ms ease, filter 120ms ease, opacity 200ms ease, box-shadow 120ms ease;
+}
+
+/* Subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.14);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.24);
+}
