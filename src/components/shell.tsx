@@ -5,6 +5,7 @@ import { DauIcon } from "@/components/marks";
 import { useGame } from "@/game/store";
 import { unlockAudio } from "@/game/sound";
 import { cn } from "@/lib/cn";
+import { reloadOnceForChunkError } from "@/lib/error-component";
 
 export function Boot() {
   const hydrate = useGame((s) => s.hydrate);
@@ -12,8 +13,16 @@ export function Boot() {
   useEffect(() => {
     hydrate();
     const unlock = () => unlockAudio();
+    const onPreloadError = (event: Event) => {
+      event.preventDefault();
+      reloadOnceForChunkError();
+    };
     window.addEventListener("pointerdown", unlock, { once: true });
-    return () => window.removeEventListener("pointerdown", unlock);
+    window.addEventListener("vite:preloadError", onPreloadError);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("vite:preloadError", onPreloadError);
+    };
   }, [hydrate]);
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", reduced);
