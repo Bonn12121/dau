@@ -4,7 +4,7 @@ import { Shell } from "@/components/shell";
 import { useLaunch } from "@/components/use-launch";
 import { formatExam, formatScore } from "@/game/engine";
 import { useGame } from "@/game/store";
-import { MODES } from "@/game/types";
+import { MODES, QUESTION_FILTERS } from "@/game/types";
 import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/history")({ component: HistoryPage });
@@ -71,6 +71,9 @@ function HistoryPage() {
         <ul className="mt-5 grid gap-3">
           {records.map((record) => {
             const mode = MODES.find((item) => item.id === record.mode);
+            const filterMeta = record.questionFilter
+              ? QUESTION_FILTERS.find((item) => item.id === record.questionFilter)
+              : null;
             const pct = Math.round(record.accuracy * 100);
             const tone =
               pct >= 80
@@ -89,6 +92,11 @@ function HistoryPage() {
                     <span className="rounded-md bg-stamp/10 px-2 py-0.5 text-stamp">
                       {mode?.name}
                     </span>
+                    {filterMeta && (
+                      <span className="rounded-md bg-teal-500/15 px-2 py-0.5 text-teal-700">
+                        {filterMeta.shortLabel}
+                      </span>
+                    )}
                     <span className={cn("rounded-md px-2 py-0.5 tabular", tone)}>{pct}% đúng</span>
                     {record.newRecord && (
                       <span className="rounded-md bg-gold px-2 py-0.5 text-[10px] font-extrabold text-gold-ink">
@@ -116,7 +124,7 @@ function HistoryPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => launch(record.quizId, record.mode, record.questionLimit)}
+                    onClick={() => launch(record.quizId, record.mode, record.questionLimit, record.questionFilter)}
                     className="rounded-xl bg-paper-2 px-3.5 py-2 text-xs font-extrabold text-ink transition hover:bg-ink hover:text-white"
                   >
                     Chơi lại

@@ -16,6 +16,17 @@ export type QType =
   | "essay"
   | "table";
 
+export type QuestionFilter = "all" | "mc" | "tf" | "short";
+
+export const QUESTION_FILTERS: { id: QuestionFilter; label: string; shortLabel: string }[] = [
+  { id: "all", label: "Tất cả dạng", shortLabel: "Tất cả" },
+  { id: "mc", label: "Chỉ Trắc nghiệm", shortLabel: "Trắc nghiệm" },
+  { id: "tf", label: "Chỉ Đúng / Sai", shortLabel: "Đúng / Sai" },
+  { id: "short", label: "Chỉ Trả lời ngắn", shortLabel: "Trả lời ngắn" },
+];
+
+export const COUNT_OPTIONS = [10, 20, 25, 50, 100, 125] as const;
+
 /** One keyword "idea": any of the synonyms counts (accent/case-insensitive). */
 export interface KeyIdea {
   label: string;
@@ -183,6 +194,7 @@ export interface Session {
   mode: Mode;
   order: string[];
   questionLimit?: number;
+  questionFilter?: QuestionFilter;
   index: number;
   lap: number;
   seen: number;
@@ -251,6 +263,7 @@ export interface RunRecord {
   newRecord: boolean;
   finishedAll: boolean;
   questionLimit?: number;
+  questionFilter?: QuestionFilter;
 }
 
 export interface Settings {

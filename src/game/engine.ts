@@ -7,6 +7,7 @@ import type {
   Outcome,
   Payload,
   Question,
+  QuestionFilter,
   Quiz,
 } from "@/game/types";
 
@@ -39,8 +40,18 @@ export function fold(s: string, keepCase = false) {
     .normalize("NFC")
     .trim()
     .replace(/\s+/g, " ")
+    .replace(/[–—−]/g, "-")
+    .replace(/[’‘]/g, "'")
+    .replace(/[₀⁰]/g, "0")
+    .replace(/[₁¹]/g, "1")
     .replace(/[₂²]/g, "2")
-    .replace(/[₃³]/g, "3");
+    .replace(/[₃³]/g, "3")
+    .replace(/[₄⁴]/g, "4")
+    .replace(/[₅⁵]/g, "5")
+    .replace(/[₆⁶]/g, "6")
+    .replace(/[₇⁷]/g, "7")
+    .replace(/[₈⁸]/g, "8")
+    .replace(/[₉⁹]/g, "9");
   if (keepCase) return cleaned;
   return cleaned
     .normalize("NFD")
@@ -127,15 +138,30 @@ export function examMax(quiz: Quiz) {
   return quiz.questions.reduce((sum, q) => sum + (q.examWeight ?? 0), 0);
 }
 
-export function attackBudgetMs(quiz: Quiz) {
-  const n = Math.max(1, poolFor(quiz, "time").length);
+export function matchesQuestionFilter(q: Question, filter?: QuestionFilter): boolean {
+  if (!filter || filter === "all") return true;
+  if (filter === "mc") return q.type === "mc" || q.type === "image";
+  if (filter === "tf") return q.type === "tf";
+  if (filter === "short") return q.type === "fill";
+  return true;
+}
+
+export function filterQuestions(questions: Question[], filter?: QuestionFilter): Question[] {
+  if (!filter || filter === "all") return questions;
+  return questions.filter((q) => matchesQuestionFilter(q, filter));
+}
+
+export function attackBudgetMs(quiz: Quiz, filter?: QuestionFilter) {
+  const n = Math.max(1, poolFor(quiz, "time", filter).length);
   return Math.min(180, Math.max(70, n * 8)) * 1000;
 }
 
-export function poolFor(quiz: Quiz, mode: Mode) {
-  if (mode === "classic" || mode === "survival" || mode === "admin") return quiz.questions.map((q) => q.id);
-  const timed = quiz.questions.filter((q) => q.type !== "rubric" && q.type !== "essay" && q.type !== "table").map((q) => q.id);
-  return timed.length ? timed : quiz.questions.map((q) => q.id);
+export function poolFor(quiz: Quiz, mode: Mode, filter?: QuestionFilter) {
+  const base = filterQuestions(quiz.questions, filter);
+  const source = base.length ? base : quiz.questions;
+  if (mode === "classic" || mode === "survival" || mode === "admin") return source.map((q) => q.id);
+  const timed = source.filter((q) => q.type !== "rubric" && q.type !== "essay" && q.type !== "table").map((q) => q.id);
+  return timed.length ? timed : source.map((q) => q.id);
 }
 
 export function limitFor(q: Question, mode: Mode, seen: number) {
@@ -168,7 +194,7 @@ export function solutionText(q: Question) {
     case "tf":
       return q.tf ? "Đúng" : "Sai";
     case "fill":
-      return (q.accepted ?? []).join(" / ");
+      return q.model ?? (q.accepted ?? []).join(" / ");
     case "order":
       return (q.items ?? []).map((i) => i.text).join(" → ");
     case "match":

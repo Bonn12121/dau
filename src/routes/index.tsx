@@ -4,10 +4,17 @@ import { DauIcon } from "@/components/marks";
 import { NamePromptModal } from "@/components/name-prompt-modal";
 import { Shell } from "@/components/shell";
 import { useLaunch } from "@/components/use-launch";
-import { formatScore } from "@/game/engine";
+import { filterQuestions, formatScore } from "@/game/engine";
 import { BUILTINS } from "@/game/quizzes";
 import { bestScore, useGame } from "@/game/store";
-import { DIFFICULTY_LABEL, MODES, type Mode } from "@/game/types";
+import {
+  COUNT_OPTIONS,
+  DIFFICULTY_LABEL,
+  MODES,
+  QUESTION_FILTERS,
+  type Mode,
+  type QuestionFilter,
+} from "@/game/types";
 import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -29,6 +36,7 @@ const MODE_BAR: Record<Mode, string> = {
 };
 
 const CATEGORY_DOT: Record<string, string> = {
+  KHTN: "bg-teal-400",
   "Tin học": "bg-sky-400",
   "Tiếng Anh": "bg-rose-400",
   "Lịch sử": "bg-amber-400",
@@ -39,6 +47,7 @@ const CATEGORY_DOT: Record<string, string> = {
 function Home() {
   const [mode, setMode] = useState<Mode>("classic");
   const [selectedQuizId, setSelectedQuizId] = useState<string>(BUILTINS[0]!.id);
+  const [typeFilter, setTypeFilter] = useState<QuestionFilter>("all");
   const [customCount, setCustomCount] = useState<number | null>(null);
   const [showNameModal, setShowNameModal] = useState(false);
   const records = useGame((s) => s.records);
@@ -47,8 +56,40 @@ function Home() {
   const featured = BUILTINS.find((q) => q.id === selectedQuizId) ?? BUILTINS[0]!;
   const modeMeta = MODES.find((item) => item.id === mode)!;
   const totalQ = featured.questions.length;
-  const countOptions = [5, 10, 15, 20, 30, null];
-  const quickQuizzes = BUILTINS.slice(0, 7);
+  const filterCounts: Record<QuestionFilter, number> = {
+    all: totalQ,
+    mc: filterQuestions(featured.questions, "mc").length,
+    tf: filterQuestions(featured.questions, "tf").length,
+    short: filterQuestions(featured.questions, "short").length,
+  };
+  const activeFilter: QuestionFilter = filterCounts[typeFilter] > 0 ? typeFilter : "all";
+  const availableQ = filterCounts[activeFilter];
+  const hasMultipleTypes =
+    [filterCounts.mc, filterCounts.tf, filterCounts.short].filter((n) => n > 0).length >= 2;
+  const countOptions: (number | null)[] = [...COUNT_OPTIONS, null];
+  const quickQuizzes = BUILTINS.slice(0, 8);
+  const activeFilterMeta = QUESTION_FILTERS.find((item) => item.id === activeFilter)!;
+
+  function handleSelectQuiz(quizId: string) {
+    const next = BUILTINS.find((q) => q.id === quizId);
+    setSelectedQuizId(quizId);
+    if (!next) return;
+    const nextFiltered = filterQuestions(next.questions, typeFilter).length;
+    const nextFilter: QuestionFilter = nextFiltered > 0 ? typeFilter : "all";
+    if (nextFilter !== typeFilter) setTypeFilter(nextFilter);
+    const nextAvail = nextFilter === "all" ? next.questions.length : nextFiltered;
+    if (customCount && customCount >= nextAvail) {
+      setCustomCount(null);
+    }
+  }
+
+  function handleSelectFilter(nextFilter: QuestionFilter) {
+    setTypeFilter(nextFilter);
+    const nextAvail = filterCounts[nextFilter];
+    if (customCount && customCount >= nextAvail) {
+      setCustomCount(null);
+    }
+  }
 
   function handleStart() {
     setShowNameModal(true);
@@ -56,7 +97,7 @@ function Home() {
 
   function handleConfirmName() {
     setShowNameModal(false);
-    launch(featured.id, mode, customCount ?? undefined);
+    launch(featured.id, mode, customCount ?? undefined, activeFilter);
   }
 
   return (
@@ -69,12 +110,13 @@ function Home() {
               type="button"
               onClick={() => {
                 setSelectedQuizId(BUILTINS[0]!.id);
+                setTypeFilter("all");
                 setCustomCount(null);
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-300 transition hover:bg-sky-400/20"
+              className="inline-flex items-center gap-2 rounded-full border border-teal-400/25 bg-teal-400/10 px-3 py-1 text-xs font-bold text-teal-300 transition hover:bg-teal-400/20"
             >
-              <span className="size-1.5 rounded-full bg-sky-400" />
-              Mới cập nhật · Tin học 9 Cuối kì I (48 câu)
+              <span className="size-1.5 rounded-full bg-teal-400" />
+              Mới cập nhật · KHTN 9 Cuối kì I (125 câu / 185 lệnh hỏi)
             </button>
 
             <h1 className="mt-3 font-serif text-3xl font-extrabold leading-tight text-white sm:text-5xl">
@@ -102,18 +144,13 @@ function Home() {
             <div className="grid gap-2 sm:grid-cols-2">
               {quickQuizzes.map((q) => {
                 const isSelected = q.id === featured.id;
-                const isNew = q.id === "tin-hoc-9-ck1";
+                const isNew = q.id === "khtn-9-ck1";
                 const dot = CATEGORY_DOT[q.category] ?? "bg-muted";
                 return (
                   <button
                     key={q.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedQuizId(q.id);
-                      if (customCount && customCount > q.questions.length) {
-                        setCustomCount(null);
-                      }
-                    }}
+                    onClick={() => handleSelectQuiz(q.id)}
                     className={cn(
                       "group flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-all",
                       isSelected
@@ -223,17 +260,51 @@ function Home() {
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">{featured.description}</p>
 
+            {/* Question Type Filter */}
+            {hasMultipleTypes && (
+              <div className="mt-5 rounded-xl bg-paper-2 p-3.5">
+                <div className="flex items-center justify-between text-xs font-bold text-ink-soft">
+                  <span>Bộ lọc dạng câu</span>
+                  <span className="text-ink">{activeFilterMeta.label}</span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {QUESTION_FILTERS.map((item) => {
+                    const count = filterCounts[item.id];
+                    if (item.id !== "all" && count === 0) return null;
+                    const isSelected = activeFilter === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectFilter(item.id)}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1.5 text-xs font-bold transition",
+                          isSelected
+                            ? "bg-ink text-white shadow-sm"
+                            : "bg-white text-ink hover:bg-ink/10",
+                        )}
+                      >
+                        {item.shortLabel} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Question Count Selector */}
-            <div className="mt-5 rounded-xl bg-paper-2 p-3.5">
+            <div className={cn("rounded-xl bg-paper-2 p-3.5", hasMultipleTypes ? "mt-3" : "mt-5")}>
               <div className="flex items-center justify-between text-xs font-bold text-ink-soft">
                 <span>Số lượng câu hỏi</span>
                 <span className="text-ink">
-                  {customCount === null ? `Trọn bộ (${totalQ} câu)` : `${customCount} câu`}
+                  {customCount === null
+                    ? `Trọn bộ (${availableQ} câu)`
+                    : `${customCount} câu ngẫu nhiên`}
                 </span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {countOptions.map((count) => {
-                  if (count !== null && count >= totalQ) return null;
+                  if (count !== null && count >= availableQ) return null;
                   const isSelected = customCount === count;
                   return (
                     <button
@@ -247,7 +318,7 @@ function Home() {
                           : "bg-white text-ink hover:bg-ink/10",
                       )}
                     >
-                      {count === null ? `Tất cả (${totalQ})` : `${count}`}
+                      {count === null ? `Tất cả (${availableQ})` : `${count}`}
                     </button>
                   );
                 })}
@@ -261,13 +332,19 @@ function Home() {
               className="tile-btn kahoot-3 mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-extrabold text-white"
             >
               <span>Bắt đầu · {modeMeta.name}</span>
-              {customCount && <span className="opacity-85">({customCount} câu)</span>}
+              <span className="opacity-85">
+                (
+                {activeFilter !== "all" ? `${activeFilterMeta.shortLabel} · ` : ""}
+                {customCount ? `${customCount} câu` : `${availableQ} câu`})
+              </span>
             </button>
 
             <div className="mt-4 grid grid-cols-2 gap-2 border-t border-ink/10 pt-3.5 text-xs">
               <div className="rounded-lg bg-paper-2 px-3 py-2">
-                <span className="block text-[11px] font-semibold text-ink-soft">Ngân hàng đề</span>
-                <span className="tabular font-extrabold text-ink">{totalQ} câu hỏi</span>
+                <span className="block text-[11px] font-semibold text-ink-soft">
+                  {activeFilter === "all" ? "Ngân hàng đề" : activeFilterMeta.label}
+                </span>
+                <span className="tabular font-extrabold text-ink">{availableQ} câu hỏi</span>
               </div>
               <div className="rounded-lg bg-paper-2 px-3 py-2">
                 <span className="block text-[11px] font-semibold text-ink-soft">Kỷ lục chế độ này</span>

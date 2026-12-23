@@ -2,11 +2,18 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Shell } from "@/components/shell";
 import { useLaunch } from "@/components/use-launch";
-import { formatScore } from "@/game/engine";
+import { filterQuestions, formatScore } from "@/game/engine";
 import { allQuizzes } from "@/game/quizzes";
 import { parseBundle } from "@/game/schema";
 import { bestScore, useGame } from "@/game/store";
-import { DIFFICULTY_LABEL, MODES, type Mode } from "@/game/types";
+import {
+  COUNT_OPTIONS,
+  DIFFICULTY_LABEL,
+  MODES,
+  QUESTION_FILTERS,
+  type Mode,
+  type QuestionFilter,
+} from "@/game/types";
 import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/library")({ component: Library });
@@ -27,6 +34,7 @@ function Library() {
   const deleteQuiz = useGame((s) => s.deleteQuiz);
   const launch = useLaunch();
   const [mode, setMode] = useState<Mode>("classic");
+  const [typeFilter, setTypeFilter] = useState<QuestionFilter>("all");
   const [customCount, setCustomCount] = useState<number | null>(null);
   const [cat, setCat] = useState("Tất cả");
   const [q, setQ] = useState("");
@@ -38,6 +46,7 @@ function Library() {
   );
   const shown = quizzes.filter((quiz) => {
     if (cat !== "Tất cả" && quiz.category !== cat) return false;
+    if (typeFilter !== "all" && filterQuestions(quiz.questions, typeFilter).length === 0) return false;
     if (!q.trim()) return true;
     const term = q.trim().toLowerCase();
     return (
@@ -125,27 +134,28 @@ function Library() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
-          <div className="flex flex-wrap gap-1.5">
-            {cats.map((item) => (
+          <div className="flex flex-wrap items-center gap-1 text-xs">
+            <span className="mr-1 font-semibold text-muted">Dạng câu:</span>
+            {QUESTION_FILTERS.map((item) => (
               <button
-                key={item}
+                key={item.id}
                 type="button"
-                onClick={() => setCat(item)}
+                onClick={() => setTypeFilter(item.id)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1 text-xs font-bold transition",
-                  cat === item
-                    ? "bg-gold/15 text-gold ring-1 ring-gold/40"
-                    : "text-muted hover:bg-white/[0.05] hover:text-white",
+                  "rounded-lg px-2.5 py-1 font-bold transition",
+                  typeFilter === item.id
+                    ? "bg-teal-400 text-ink"
+                    : "bg-white/[0.05] text-muted hover:text-white",
                 )}
               >
-                {item}
+                {item.shortLabel}
               </button>
             ))}
           </div>
 
           <div className="flex flex-wrap items-center gap-1 text-xs">
-            <span className="mr-1 font-semibold text-muted">Số câu:</span>
-            {[null, 5, 10, 15, 20, 30].map((count) => (
+            <span className="mr-1 font-semibold text-muted">Số câu (random):</span>
+            {[null, ...COUNT_OPTIONS].map((count) => (
               <button
                 key={count ?? "all"}
                 type="button"
@@ -162,12 +172,32 @@ function Library() {
             ))}
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
+          {cats.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setCat(item)}
+              className={cn(
+                "rounded-lg px-2.5 py-1 text-xs font-bold transition",
+                cat === item
+                  ? "bg-gold/15 text-gold ring-1 ring-gold/40"
+                  : "text-muted hover:bg-white/[0.05] hover:text-white",
+              )}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Quiz Grid */}
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((quiz, idx) => {
-          const isNew = quiz.id === "tin-hoc-9-ck1";
+          const isNew = quiz.id === "khtn-9-ck1";
+          const matchedCount = filterQuestions(quiz.questions, typeFilter).length;
+          const activeFilterLabel = QUESTION_FILTERS.find((item) => item.id === typeFilter)?.shortLabel;
           return (
             <article
               key={quiz.id}
@@ -201,7 +231,10 @@ function Library() {
 
               <div className="mt-4 border-t border-ink/10 pt-3">
                 <div className="mb-3 flex items-center justify-between text-xs font-semibold text-ink-soft">
-                  <span className="tabular font-bold text-ink">{quiz.questions.length} câu</span>
+                  <span className="tabular font-bold text-ink">
+                    {matchedCount} câu
+                    {typeFilter !== "all" ? ` · ${activeFilterLabel}` : ""}
+                  </span>
                   <span className="tabular">
                     Kỷ lục: {formatScore(bestScore(records, quiz.id, mode))}
                   </span>
@@ -209,11 +242,11 @@ function Library() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => launch(quiz.id, mode, customCount ?? undefined)}
+                    onClick={() => launch(quiz.id, mode, customCount ?? undefined, typeFilter)}
                     className="tile-btn kahoot-3 min-h-9 flex-1 rounded-xl px-3 text-xs font-extrabold text-white"
                   >
                     Chơi ngay{" "}
-                    {customCount && customCount < quiz.questions.length ? `(${customCount} câu)` : ""}
+                    {customCount && customCount < matchedCount ? `(${customCount} câu)` : ""}
                   </button>
                   {!quiz.builtin && (
                     <>
@@ -247,6 +280,7 @@ function Library() {
             type="button"
             onClick={() => {
               setCat("Tất cả");
+              setTypeFilter("all");
               setQ("");
             }}
             className="mt-3 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-gold hover:bg-white/15"

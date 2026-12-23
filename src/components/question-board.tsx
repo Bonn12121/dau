@@ -224,10 +224,11 @@ export function QuestionBoard({
       >
         <div className="relative">
           <input
+            autoFocus
             value={text}
             disabled={disabled}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Gõ đáp án..."
+            placeholder="Gõ đáp án ngắn rồi nhấn Enter..."
             className={cn(
               "w-full rounded-control border border-ink/15 bg-paper-2 px-4 py-3 text-lg font-semibold text-ink outline-none focus:border-ink",
               verdict && (ok ? "reveal-in border-0 bg-[#26890c] pr-12 text-white" : "reveal-in border-0 bg-[#e21b3c] pr-12 text-white line-through"),

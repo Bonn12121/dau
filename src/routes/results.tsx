@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Shell } from "@/components/shell";
 import { useLaunch } from "@/components/use-launch";
 import { formatClock, formatExam, formatScore, summaryLine } from "@/game/engine";
-import { MODES } from "@/game/types";
+import { MODES, QUESTION_FILTERS } from "@/game/types";
 import { useGame } from "@/game/store";
 import { cn } from "@/lib/cn";
 
@@ -31,6 +31,9 @@ function Results() {
   }
 
   const mode = MODES.find((item) => item.id === record.mode);
+  const filterMeta = record.questionFilter
+    ? QUESTION_FILTERS.find((item) => item.id === record.questionFilter)
+    : null;
   const answered = record.correct + record.wrong + record.polls;
   const pct = Math.round(record.accuracy * 100);
   const scaledTen = (record.accuracy * 10).toFixed(1);
@@ -48,6 +51,7 @@ function Results() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-ink-soft">
             <span>
               {mode?.name} · {record.quizTitle}
+              {filterMeta ? ` · ${filterMeta.shortLabel}` : ""}
             </span>
             {record.newRecord && (
               <span className="rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-extrabold text-gold-ink">
@@ -105,7 +109,7 @@ function Results() {
           <div className="mt-6 grid gap-2.5 sm:grid-cols-3">
             <button
               type="button"
-              onClick={() => launch(record.quizId, record.mode, record.questionLimit)}
+              onClick={() => launch(record.quizId, record.mode, record.questionLimit, record.questionFilter)}
               className="tile-btn kahoot-3 min-h-11 rounded-xl text-sm font-extrabold text-white"
             >
               Chơi lại

@@ -7,7 +7,7 @@ import { formatClock, formatScore } from "@/game/engine";
 import { findQuiz } from "@/game/quizzes";
 import { sfx } from "@/game/sound";
 import { currentQuestion, useGame } from "@/game/store";
-import { MODES, type Mode } from "@/game/types";
+import { MODES, QUESTION_FILTERS, type Mode, type QuestionFilter } from "@/game/types";
 import { cn } from "@/lib/cn";
 import { useRealtimeRank, RankPill, OvertakeScreen } from "@/components/realtime-rank";
 import { useAdminAbuse, AdminAbuseWarzone } from "@/components/admin-abuse";
@@ -16,11 +16,18 @@ function isMode(value: unknown): value is Mode {
   return value === "classic" || value === "time" || value === "survival" || value === "endless" || value === "admin";
 }
 
+function isQuestionFilter(value: unknown): value is QuestionFilter {
+  return value === "all" || value === "mc" || value === "tf" || value === "short";
+}
+
 export const Route = createFileRoute("/play")({
-  validateSearch: (search: Record<string, unknown>): { quiz: string; mode: Mode; limit?: number } => ({
-    quiz: typeof search.quiz === "string" ? search.quiz : "gdcd-ngan-hang-full",
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { quiz: string; mode: Mode; limit?: number; filter?: QuestionFilter } => ({
+    quiz: typeof search.quiz === "string" ? search.quiz : "khtn-9-ck1",
     mode: isMode(search.mode) ? search.mode : "classic",
     ...(typeof search.limit === "number" ? { limit: search.limit } : {}),
+    ...(isQuestionFilter(search.filter) && search.filter !== "all" ? { filter: search.filter } : {}),
   }),
   component: PlayScreen,
 });
@@ -79,12 +86,13 @@ function PlayScreen() {
       current.phase !== "done" &&
       current.quiz.id === quiz.id &&
       current.mode === search.mode &&
-      current.questionLimit === search.limit
+      current.questionLimit === search.limit &&
+      current.questionFilter === search.filter
     )
       return;
     if (current?.phase === "done") return;
-    startRun(quiz, search.mode, search.limit);
-  }, [hydrated, quiz, search.mode, search.quiz, search.limit, startRun]);
+    startRun(quiz, search.mode, search.limit, search.filter);
+  }, [hydrated, quiz, search.mode, search.quiz, search.limit, search.filter, startRun]);
 
   useEffect(() => {
     setEliminatedIds([]);
@@ -101,10 +109,16 @@ function PlayScreen() {
     if (session?.phase === "done") void navigate({ to: "/results", replace: true });
   }, [session?.phase, navigate]);
 
-  // AUTO-ADVANCE: Correct answers move immediately (~550ms), Wrong answers pause briefly (~1100ms) so you see the green correct tile, then next!
+  // AUTO-ADVANCE: Correct answers move immediately (~550ms), Wrong answers pause briefly so you see the green correct answer, then next!
   useEffect(() => {
     if (session?.phase !== "feedback" || !session.feedback) return;
-    const delay = session.feedback.outcome === "correct" ? 550 : 1100;
+    const q = currentQuestion(session);
+    const delay =
+      session.feedback.outcome === "correct"
+        ? 550
+        : q?.type === "fill"
+          ? 1800
+          : 1100;
     const timer = window.setTimeout(() => {
       useGame.getState().continueRun();
     }, delay);
@@ -160,11 +174,16 @@ function PlayScreen() {
   }
 
   if (session.phase === "countdown") {
+    const filterLabel = session.questionFilter
+      ? QUESTION_FILTERS.find((item) => item.id === session.questionFilter)?.label
+      : null;
     return (
       <div className="grid min-h-screen place-items-center px-6 text-center">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-muted">
             {MODES.find((item) => item.id === session.mode)?.name}
+            {filterLabel ? ` · ${filterLabel}` : ""}
+            {` · ${session.order.length} câu`}
           </p>
           <p key={session.countdownN} className="count-in mt-3 font-serif text-9xl font-extrabold text-white">{session.countdownN}</p>
           <p className="mt-3 text-base font-medium text-muted">{session.quiz.title}</p>
@@ -298,9 +317,9 @@ function PlayScreen() {
         </div>
       </div>
 
-      {total && (
+      {total && total <= 40 && (
         <div className="mb-2 flex gap-1">
-          {Array.from({ length: Math.min(total, 40) }, (_, i) => {
+          {Array.from({ length: total }, (_, i) => {
             const log = session.logs[i];
             return (
               <span
@@ -312,6 +331,14 @@ function PlayScreen() {
               />
             );
           })}
+        </div>
+      )}
+      {total && total > 40 && (
+        <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-stage-2">
+          <div
+            className="h-full rounded-full bg-teal-400 transition-[width] duration-300"
+            style={{ width: `${Math.min(100, (Math.min(session.index + (session.phase === "feedback" ? 1 : 0), total) / total) * 100)}%` }}
+          />
         </div>
       )}
 
@@ -393,6 +420,12 @@ function PlayScreen() {
 
         {question.image && (
           <img src={question.image} alt="" className="mt-4 max-h-52 w-full rounded-control object-contain" />
+        )}
+
+        {session.hintOpen && question.hint && (
+          <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs font-semibold text-ink">
+            Gợi ý: {question.hint}
+          </p>
         )}
 
         <div className="mt-5">
@@ -530,7 +563,13 @@ function PlayScreen() {
             </button>
           </div>
 
-          <span className="hidden text-xs text-muted sm:inline">Phím tắt: 1, 2, 3, 4</span>
+          <span className="hidden text-xs text-muted sm:inline">
+            {question.type === "fill"
+              ? "Gõ đáp án rồi nhấn Enter"
+              : question.type === "tf"
+                ? "Phím tắt: 1/D (Đúng), 2/S (Sai)"
+                : "Phím tắt: 1, 2, 3, 4"}
+          </span>
         </div>
       )}
     </Shell>

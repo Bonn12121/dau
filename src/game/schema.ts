@@ -114,7 +114,7 @@ function cleanQuestion(raw: unknown, index: number): Question | string {
 export function cleanQuiz(raw: unknown): Quiz | string {
   if (!isRecord(raw)) return "Tệp không phải một đề.";
   const difficulty = str(raw.difficulty, "medium");
-  const questionsRaw = Array.isArray(raw.questions) ? raw.questions.slice(0, 80) : [];
+  const questionsRaw = Array.isArray(raw.questions) ? raw.questions.slice(0, 300) : [];
   const questions: Question[] = [];
   for (let i = 0; i < questionsRaw.length; i++) {
     const q = cleanQuestion(questionsRaw[i], i);

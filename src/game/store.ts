@@ -12,7 +12,7 @@ import {
 } from "@/game/engine";
 import { findQuiz, BUILTINS } from "@/game/quizzes";
 import { sfx, syncAudio } from "@/game/sound";
-import type { Feedback, Inventory, Log, Mode, Payload, Question, Quiz, RunRecord, Session, Settings } from "@/game/types";
+import type { Feedback, Inventory, Log, Mode, Payload, Question, QuestionFilter, Quiz, RunRecord, Session, Settings } from "@/game/types";
 
 const SETTINGS_KEY = "dau.settings.v1";
 const QUIZ_KEY = "dau.quizzes.v1";
@@ -53,19 +53,14 @@ function questionById(quiz: Quiz, id: string) {
   return quiz.questions.find((q) => q.id === id);
 }
 
-function orderFor(quiz: Quiz, mode: Mode, limit?: number) {
-  let ids = poolFor(quiz, mode);
-  if (mode !== "classic") {
+function orderFor(quiz: Quiz, mode: Mode, limit?: number, filter?: QuestionFilter) {
+  let ids = poolFor(quiz, mode, filter);
+  const hasLimit = typeof limit === "number" && limit > 0;
+  if (mode !== "classic" || hasLimit) {
     ids = shuffle(ids, rng);
   }
-  if (limit && limit > 0 && limit < ids.length) {
-    if (mode === "classic") {
-      // In classic mode, limit can either take the first N questions or a random sample
-      // taking slice(0, limit) preserves test structure order
-      ids = ids.slice(0, limit);
-    } else {
-      ids = ids.slice(0, limit);
-    }
+  if (hasLimit && limit < ids.length) {
+    ids = ids.slice(0, limit);
   }
   return ids;
 }
@@ -99,7 +94,7 @@ function finish(session: Session, records: RunRecord[]): { session: Session; rec
     .reduce((m, r) => Math.max(m, r.score), 0);
   const finishedAll =
     (session.mode === "classic" || session.mode === "admin") &&
-    session.logs.length >= (session.questionLimit ?? session.quiz.questions.length);
+    session.logs.length >= session.order.length;
   const maxPossibleExam = session.order.reduce((sum, qId) => {
     const q = questionById(session.quiz, qId);
     return sum + (q?.examWeight ?? 0);
@@ -125,6 +120,7 @@ function finish(session: Session, records: RunRecord[]): { session: Session; rec
     newRecord: session.score > 0 && session.score >= prevBest,
     finishedAll,
     questionLimit: session.questionLimit,
+    questionFilter: session.questionFilter,
   };
   const nextRecords = [record, ...records].slice(0, 40);
   return {
@@ -147,7 +143,7 @@ interface State {
   saveQuiz: (quiz: Quiz) => boolean;
   deleteQuiz: (id: string) => void;
   importQuizzes: (quizzes: Quiz[]) => boolean;
-  startRun: (quiz: Quiz, mode: Mode, limit?: number) => void;
+  startRun: (quiz: Quiz, mode: Mode, limit?: number, filter?: QuestionFilter) => void;
   tickCountdown: () => void;
   revealHint: () => void;
   submit: (payload: Payload) => void;
@@ -221,15 +217,18 @@ export const useGame = create<State>((set, get) => ({
     });
     return ok;
   },
-  startRun: (quiz, mode, limit) => {
-    const validLimit = limit && limit > 0 && limit < quiz.questions.length ? limit : undefined;
-    const order = orderFor(quiz, mode, validLimit);
-    const attackBudget = attackBudgetMs(quiz);
+  startRun: (quiz, mode, limit, filter) => {
+    const cleanFilter = filter && filter !== "all" ? filter : undefined;
+    const pool = poolFor(quiz, mode, cleanFilter);
+    const validLimit = limit && limit > 0 && limit <= pool.length ? limit : undefined;
+    const order = orderFor(quiz, mode, validLimit, cleanFilter);
+    const attackBudget = attackBudgetMs(quiz, cleanFilter);
     const base: Session = {
       quiz: structuredClone(quiz),
       mode,
       order,
       questionLimit: validLimit,
+      questionFilter: cleanFilter,
       index: 0,
       lap: 1,
       seen: 0,
